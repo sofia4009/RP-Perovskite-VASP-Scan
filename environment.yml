@@ -13,3 +13,6 @@ dependencies:
       - pandas
       - numpy
       - requests
+      - ase
+      - python-dotenv
+      - matminer

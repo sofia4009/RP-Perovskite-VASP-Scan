@@ -54,3 +54,10 @@ data_test/
 config/hpc_config.sh
 work/
 *.status
+
+# Feature tables and their by-products (kept on the cluster, not in git)
+*_RP_perovskites_TM_MAG.csv
+*_sample.csv
+*.bak.*
+radius_repair_log.csv
+*_failed.txt

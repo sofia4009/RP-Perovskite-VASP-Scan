@@ -62,7 +62,12 @@ fi
 if [[ -n "${MODULE_LOAD_CMD:-}" ]]; then eval "${MODULE_LOAD_CMD}"; fi
 if [[ -n "${CONDA_ACTIVATE_CMD:-}" ]]; then eval "${CONDA_ACTIVATE_CMD}"; fi
 
-export MP_API_KEY="$(tr -d '[:space:]' < "${MP_API_KEY_FILE}")"
+# The key file may hold the bare key or a line "MP_API_KEY=<key>" (the form
+# src/01_... reads when run on its own). Accept both.
+MP_API_KEY="$(grep -m1 -E '^[[:space:]]*(export[[:space:]]+)?MP_API_KEY=' "${MP_API_KEY_FILE}" | sed -E 's/^[^=]*=//' || true)"
+[[ -n "${MP_API_KEY}" ]] || MP_API_KEY="$(head -n1 "${MP_API_KEY_FILE}")"
+MP_API_KEY="$(printf '%s' "${MP_API_KEY}" | tr -d '[:space:]"'"'"'')"
+export MP_API_KEY
 [[ -n "${MP_API_KEY}" ]] || fail "MP API key resolved to an empty value"
 umask 077
 
@@ -145,8 +150,8 @@ fi
 run_logged "${PYTHON_BIN}" "${PROJECT_ROOT}/scripts/validate_stage2.py" --stage2-dir "${STAGE2_OUTPUT}" --phase pre
 
 MANIFEST="${STAGE2_OUTPUT}/structure_manifest.txt"
-find "${STAGE2_OUTPUT}" -mindepth 2 -maxdepth 2 -type d -name '*_*/' >/dev/null 2>&1 || true
-find "${STAGE2_OUTPUT}" -mindepth 2 -maxdepth 2 -type d -name 'optimization' -printf '%h\n' | sort > "${MANIFEST}"
+# Stage 2 writes <stage2>/batch_NNN/<material>/optimization, i.e. three levels down.
+find "${STAGE2_OUTPUT}" -mindepth 3 -maxdepth 3 -type d -name 'optimization' -path '*/batch_*/*' -printf '%h\n' | sort > "${MANIFEST}"
 [[ -s "${MANIFEST}" ]] || fail "No structures found for optimization"
 STRUCTURE_COUNT="$(wc -l < "${MANIFEST}")"
 log "Optimization manifest: ${STRUCTURE_COUNT} structures"
